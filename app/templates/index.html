@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COVID-19 Aguascalientes ML Dashboard</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #0f4c81;
+      --accent: #1b8a5a;
+      --danger: #c0392b;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header { background: var(--primary); color: #fff; padding: 1.5rem 2rem; }
+    header h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+    header p { font-size: 0.9rem; opacity: 0.9; }
+    .container { max-width: 1120px; margin: 1.5rem auto; padding: 0 1rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .card h2 { font-size: 1.1rem; color: var(--primary); margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+    .kpi-label { font-size: 0.8rem; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 1.75rem; font-weight: 700; margin-top: 0.25rem; color: var(--text); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f9fafb; font-weight: 600; }
+    .badge { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600; background: #e0f2fe; color: var(--primary); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; margin-bottom: 1rem; }
+    .form-group { display: flex; flex-direction: column; font-size: 0.85rem; }
+    .form-group label { font-weight: 600; margin-bottom: 0.2rem; }
+    input, select { padding: 0.45rem; border: 1px solid var(--border); border-radius: 4px; font-size: 0.9rem; }
+    .checkbox-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.4rem; margin-bottom: 1rem; font-size: 0.85rem; }
+    .checkbox-grid label { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+    button { width: 100%; padding: 0.65rem; background: var(--primary); color: #fff; border: none; border-radius: 5px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+    button:hover { opacity: 0.93; }
+    .result-box { margin-top: 1rem; padding: 0.85rem; border-radius: 6px; display: none; font-weight: 600; }
+    .result-low { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .result-high { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>COVID-19 Aguascalientes — Machine Learning & DevOps Dashboard</h1>
+    <p>Entity: <strong>{{ data.entity }}</strong> | Algorithm: <strong>{{ data.model_algorithm }}</strong></p>
+  </header>
+
+  <div class="container">
+    <!-- Dataset Summary KPIs -->
+    <div class="grid-4">
+      <div class="card">
+        <div class="kpi-label">Aguascalientes Records</div>
+        <div class="kpi-value">{{ "{:,}".format(data.dataset_stats.total_aguascalientes_records) }}</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Confirmed Positive</div>
+        <div class="kpi-value" style="color: var(--danger);">{{ "{:,}".format(data.dataset_stats.positive_cases) }}</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Confirmed Negative</div>
+        <div class="kpi-value" style="color: var(--accent);">{{ "{:,}".format(data.dataset_stats.negative_cases) }}</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Hospitalization Rate</div>
+        <div class="kpi-value">{{ data.dataset_stats.hospitalization_rate_percent }}%</div>
+      </div>
+    </div>
+
+    <!-- Model Metrics & Confusion Matrix -->
+    <div class="grid-2">
+      <div class="card">
+        <h2>Scikit-Learn Classification Metrics</h2>
+        <table>
+          <thead>
+            <tr><th>Evaluation Metric</th><th>Score</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Accuracy</td><td><span class="badge">{{ data.metrics.accuracy }}%</span></td></tr>
+            <tr><td>Precision (Hospitalized Class)</td><td><span class="badge">{{ data.metrics.precision }}%</span></td></tr>
+            <tr><td>Recall / Sensitivity</td><td><span class="badge">{{ data.metrics.recall }}%</span></td></tr>
+            <tr><td>F1-Score</td><td><span class="badge">{{ data.metrics.f1_score }}%</span></td></tr>
+            <tr><td>ROC-AUC Score</td><td><span class="badge">{{ data.metrics.roc_auc }}%</span></td></tr>
+          </tbody>
+        </table>
+
+        <h2 style="margin-top: 1.25rem;">Test Set Confusion Matrix ({{ "{:,}".format(data.dataset_stats.test_samples) }} samples)</h2>
+        <table>
+          <thead>
+            <tr><th></th><th>Predicted Outpatient</th><th>Predicted Hospitalized</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Actual Outpatient</strong></td><td>{{ "{:,}".format(data.confusion_matrix.true_negatives) }} (TN)</td><td>{{ "{:,}".format(data.confusion_matrix.false_positives) }} (FP)</td></tr>
+            <tr><td><strong>Actual Hospitalized</strong></td><td>{{ "{:,}".format(data.confusion_matrix.false_negatives) }} (FN)</td><td>{{ "{:,}".format(data.confusion_matrix.true_positives) }} (TP)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Interactive Live Risk Simulator -->
+      <div class="card">
+        <h2>Interactive Hospitalization Risk Predictor</h2>
+        <form id="predictForm">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="edad">Patient Age (Years)</label>
+              <input type="number" id="edad" min="0" max="115" value="45" required />
+            </div>
+            <div class="form-group">
+              <label for="sexo">Biological Sex</label>
+              <select id="sexo">
+                <option value="0">Female (Mujer)</option>
+                <option value="1">Male (Hombre)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="kpi-label" style="margin-bottom: 0.4rem;">Comorbidities</div>
+          <div class="checkbox-grid">
+            <label><input type="checkbox" id="DIABETES" /> Diabetes</label>
+            <label><input type="checkbox" id="HIPERTENSION" /> Hypertension</label>
+            <label><input type="checkbox" id="OBESIDAD" /> Obesity</label>
+            <label><input type="checkbox" id="EPOC" /> COPD (EPOC)</label>
+            <label><input type="checkbox" id="ASMA" /> Asthma</label>
+            <label><input type="checkbox" id="INMUSUPR" /> Immunosuppression</label>
+            <label><input type="checkbox" id="CARDIOVASCULAR" /> Cardiovascular</label>
+            <label><input type="checkbox" id="RENAL_CRONICA" /> Chronic Kidney</label>
+            <label><input type="checkbox" id="TABAQUISMO" /> Smoking</label>
+          </div>
+
+          <button type="submit">Predict Hospitalization Risk</button>
+        </form>
+
+        <div id="resultBox" class="result-box"></div>
+      </div>
+    </div>
+
+    <!-- Feature Weights -->
+    <div class="card">
+      <h2>Top Clinical Risk Factors (Standardized Model Weights)</h2>
+      <table>
+        <thead>
+          <tr><th>Clinical Variable</th><th>Model Weight (Log-Odds)</th></tr>
+        </thead>
+        <tbody>
+          {% for item in data.feature_importance %}
+          <tr>
+            <td>{{ item.label }}</td>
+            <td>{{ item.weight }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById("predictForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const comorbidities = ["DIABETES", "HIPERTENSION", "OBESIDAD", "EPOC", "ASMA", "INMUSUPR", "CARDIOVASCULAR", "RENAL_CRONICA", "TABAQUISMO"];
+      const payload = {
+        EDAD: parseFloat(document.getElementById("edad").value),
+        SEXO_HOMBRE: parseInt(document.getElementById("sexo").value, 10)
+      };
+      comorbidities.forEach(c => {
+        payload[c] = document.getElementById(c).checked ? 1 : 0;
+      });
+
+      const response = await fetch("/api/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+      const box = document.getElementById("resultBox");
+      box.style.display = "block";
+
+      if (response.ok) {
+        box.className = "result-box " + (result.prediction === 1 ? "result-high" : "result-low");
+        box.textContent = `${result.risk_level} — Estimated Probability: ${result.probability_percent}%`;
+      } else {
+        box.className = "result-box result-high";
+        box.textContent = result.error || "Prediction error.";
+      }
+    });
+  </script>
+</body>
+</html>
