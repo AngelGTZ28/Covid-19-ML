@@ -1,0 +1,12 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.git/
+.github/
+.pytest_cache/
+csv/*.csv
+csv/**/*.csv
+csv/*.zip
+csv/**/*.zip
+*.pdf

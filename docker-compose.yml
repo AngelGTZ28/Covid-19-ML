@@ -1,0 +1,14 @@
+services:
+  covid-19-ml-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: covid-19-ml-web
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./models:/app/models
+      - ./csv:/app/csv
+    environment:
+      - ENTIDAD_FILTRO=01
+    restart: unless-stopped

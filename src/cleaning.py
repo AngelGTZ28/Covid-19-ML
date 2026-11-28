@@ -9,17 +9,17 @@ import pandas as pd
 # ==========================================
 
 # Directorio que contiene las subcarpetas con los CSVs por año
-CARPETA_CSV = "csv"
+CARPETA_CSV = os.getenv("CARPETA_CSV", "csv")
 
 # Archivo de salida consolidado en la raíz del proyecto
-ARCHIVO_SALIDA = "COVID19MEXICO_CONSOLIDADO.csv"
+ARCHIVO_SALIDA = os.getenv("ARCHIVO_SALIDA", "COVID19MEXICO_CONSOLIDADO.csv")
 
 # Tamaño de bloque (chunks) para no saturar la memoria RAM
 CHUNK_SIZE = 200_000
 
-# Filtro opcional por entidad (ej. "01" para Aguascalientes).
-# Asignar None para procesar todos los estados del país.
-ENTIDAD_FILTRO = None
+# Filtro por entidad: "01" corresponde a Aguascalientes.
+_entidad_env = os.getenv("ENTIDAD_FILTRO", "01")
+ENTIDAD_FILTRO = None if _entidad_env in ("", "None", "NONE", "null") else _entidad_env
 
 # Reducción de la clasificación final de COVID de 7 variantes a 2
 mapa_clasificacion = {
@@ -123,7 +123,7 @@ def procesar_csvs():
 
         for chunk in lector:
             # 1. Homogeneizar nombres de columnas si aplican (2024+)
-            chunk.rename(columns=renombrar_columnas, inplace=True)
+            chunk = chunk.rename(columns=renombrar_columnas)
 
             # 2. Filtrar entidad si se definió (ej. solo Aguascalientes '01')
             if ENTIDAD_FILTRO is not None:
@@ -134,7 +134,7 @@ def procesar_csvs():
             # 3. Eliminar columnas que están en 'quitar'
             cols_a_eliminar = [c for c in quitar if c in chunk.columns]
             if cols_a_eliminar:
-                chunk.drop(columns=cols_a_eliminar, inplace=True)
+                chunk = chunk.drop(columns=cols_a_eliminar)
 
             # 4. Reducir la clasificación final a solo 2 variantes (Positivo / Negativo)
             if "CLASIFICACION_FINAL" in chunk.columns:
